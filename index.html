@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Mis Apuestas</title>
+<meta name="theme-color" content="#0E1912" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="icon" href="icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .app-root { min-height: 100vh; background: #0E1912; background-image: radial-gradient(ellipse at top, rgba(212,169,76,0.06), transparent 60%); color: #ECE7D6; font-family: 'IBM Plex Sans', sans-serif; padding-bottom: 84px; }
+  .mono { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+  .topbar { position: sticky; top: 0; z-index: 20; background: rgba(14,25,18,0.92); backdrop-filter: blur(6px); border-bottom: 1px solid #2B3E32; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; flex-direction: column; line-height: 1.1; }
+  .brand .eyebrow { font-size: 10px; letter-spacing: 0.18em; color: #93A398; text-transform: uppercase; }
+  .brand .title { font-family: 'IBM Plex Mono', monospace; font-weight: 700; font-size: 17px; color: #D4A94C; letter-spacing: 0.02em; }
+  .icon-btn { background: #15251C; border: 1px solid #2B3E32; color: #ECE7D6; border-radius: 10px; padding: 8px 10px; font-size: 16px; }
+  .content { padding: 16px; display: flex; flex-direction: column; gap: 14px; max-width: 640px; margin: 0 auto; }
+  .card { background: #15251C; border: 1px solid #2B3E32; border-radius: 14px; padding: 14px; }
+  .board { background: #12211A; border: 1px solid #2B3E32; border-radius: 14px; padding: 16px; background-image: linear-gradient(180deg, rgba(212,169,76,0.08), transparent 40%); }
+  .board-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .board-cell { display: flex; flex-direction: column; gap: 2px; }
+  .board-label { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: #93A398; }
+  .board-value { font-family: 'IBM Plex Mono', monospace; font-weight: 700; font-size: 22px; letter-spacing: 0.01em; }
+  .board-divider { grid-column: 1 / -1; height: 1px; background: linear-gradient(90deg, transparent, #2B3E32, transparent); margin: 2px 0; }
+  .pos { color: #4FAE72; } .neg { color: #C15C52; } .neu { color: #ECE7D6; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .mini-card { background: #15251C; border: 1px solid #2B3E32; border-radius: 12px; padding: 10px; text-align: center; }
+  .mini-label { font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #93A398; margin-bottom: 4px; }
+  .mini-value { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 15px; }
+  .section-title { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #93A398; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+  .gtabs { display: flex; gap: 6px; }
+  .gtab { font-size: 11px; padding: 4px 9px; border-radius: 8px; border: 1px solid #2B3E32; background: transparent; color: #93A398; }
+  .gtab.active { background: #D4A94C; color: #0E1912; border-color: #D4A94C; font-weight: 600; }
+  table.rank { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.rank th { text-align: left; color: #93A398; font-weight: 500; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; padding: 0 6px 8px 6px; border-bottom: 1px solid #2B3E32; }
+  table.rank td { padding: 8px 6px; border-bottom: 1px solid #1D2B22; }
+  table.rank tr:last-child td { border-bottom: none; }
+  .canal-name { font-weight: 600; }
+  .empty { text-align: center; padding: 30px 14px; color: #93A398; font-size: 13px; }
+  .empty .big { font-size: 26px; margin-bottom: 6px; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sel { background: #15251C; border: 1px solid #2B3E32; color: #ECE7D6; border-radius: 10px; padding: 7px 10px; font-size: 12.5px; flex: 1; min-width: 120px; }
+  .ticket { background: #15251C; border: 1px solid #2B3E32; border-radius: 12px; padding: 12px; display: flex; gap: 10px; align-items: stretch; position: relative; }
+  .ticket-stripe { width: 4px; border-radius: 4px; flex-shrink: 0; }
+  .stripe-pendiente { background: #93A398; } .stripe-ganada { background: #4FAE72; } .stripe-perdida { background: #C15C52; } .stripe-nula { background: #6B7A70; } .stripe-cashout { background: #D4A94C; }
+  .ticket-body { flex: 1; min-width: 0; }
+  .ticket-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .ticket-canal { font-weight: 600; font-size: 13.5px; }
+  .ticket-date { font-size: 10.5px; color: #93A398; font-family: 'IBM Plex Mono', monospace; white-space: nowrap; }
+  .ticket-evento { font-size: 12px; color: #C9C4B0; margin-top: 1px; }
+  .ticket-meta { display: flex; gap: 12px; margin-top: 6px; font-size: 11.5px; color: #93A398; }
+  .ticket-meta .mono { color: #ECE7D6; }
+  .ticket-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .badge { font-size: 10px; padding: 3px 8px; border-radius: 20px; font-weight: 600; letter-spacing: 0.03em; }
+  .badge-pendiente { background: rgba(147,163,152,0.15); color: #C3CDC5; }
+  .badge-ganada { background: rgba(79,174,114,0.15); color: #4FAE72; }
+  .badge-perdida { background: rgba(193,92,82,0.15); color: #C15C52; }
+  .badge-nula { background: rgba(107,122,112,0.2); color: #93A398; }
+  .badge-cashout { background: rgba(212,169,76,0.15); color: #D4A94C; }
+  .ticket-actions { display: flex; gap: 6px; }
+  .tbtn { border: 1px solid #2B3E32; background: #1C2E23; color: #ECE7D6; border-radius: 8px; padding: 6px 8px; font-size: 13px; }
+  .tbtn.danger { color: #C15C52; }
+  .fab { position: fixed; bottom: 76px; right: 18px; z-index: 30; background: #D4A94C; color: #0E1912; border: none; border-radius: 999px; width: 54px; height: 54px; font-size: 24px; font-weight: 700; box-shadow: 0 6px 18px rgba(0,0,0,0.4); }
+  .bottomnav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 25; background: rgba(14,25,18,0.97); backdrop-filter: blur(6px); border-top: 1px solid #2B3E32; display: flex; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+  .navbtn { flex: 1; background: transparent; border: none; color: #93A398; font-size: 11px; padding: 6px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .navbtn.active { color: #D4A94C; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+  .modal { background: #15251C; border: 1px solid #2B3E32; border-top-left-radius: 18px; border-top-right-radius: 18px; width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto; padding: 18px; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .modal-title { font-family: 'IBM Plex Mono', monospace; font-weight: 700; font-size: 16px; color: #D4A94C; }
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .field label { font-size: 11px; color: #93A398; letter-spacing: 0.04em; text-transform: uppercase; }
+  .field input, .field select, .field textarea { background: #0E1912; border: 1px solid #2B3E32; color: #ECE7D6; border-radius: 10px; padding: 10px 11px; font-size: 14px; font-family: inherit; width: 100%; }
+  .field input.mono { font-family: 'IBM Plex Mono', monospace; }
+  .stakepills { display: flex; gap: 8px; }
+  .pill { flex: 1; border: 1px solid #2B3E32; background: #0E1912; color: #ECE7D6; border-radius: 10px; padding: 9px 0; text-align: center; font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 13px; }
+  .pill.active { background: #D4A94C; color: #0E1912; border-color: #D4A94C; }
+  .primary-btn { width: 100%; background: #D4A94C; color: #0E1912; font-weight: 700; border: none; border-radius: 12px; padding: 13px; font-size: 14.5px; margin-top: 4px; }
+  .ghost-btn { width: 100%; background: transparent; color: #93A398; border: 1px solid #2B3E32; border-radius: 12px; padding: 11px; font-size: 13.5px; margin-top: 8px; }
+  .resolve-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+  .resolve-btn { padding: 14px 8px; border-radius: 12px; border: 1px solid #2B3E32; background: #0E1912; color: #ECE7D6; font-weight: 600; font-size: 13px; }
+  .resolve-btn.win { border-color: #4FAE72; color: #4FAE72; } .resolve-btn.loss { border-color: #C15C52; color: #C15C52; } .resolve-btn.void { border-color: #6B7A70; color: #93A398; } .resolve-btn.cashout { border-color: #D4A94C; color: #D4A94C; }
+  .toast { position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%); background: #1C2E23; border: 1px solid #2B3E32; color: #ECE7D6; padding: 9px 16px; border-radius: 999px; font-size: 12.5px; z-index: 60; }
+  .movrow { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #1D2B22; font-size: 13px; }
+  .movrow:last-child { border-bottom: none; }
+  .barchart { display: flex; align-items: flex-end; gap: 6px; height: 160px; padding-top: 10px; }
+  .barcol { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .bar { width: 100%; border-radius: 4px 4px 0 0; min-height: 2px; }
+  .barlabel { font-size: 9px; color: #93A398; margin-top: 4px; white-space: nowrap; transform: rotate(0deg); }
+  .setup-warning { background: #2A1F14; border: 1px solid #6B4A1F; color: #E0B44A; border-radius: 12px; padding: 14px; font-size: 13px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo } = React;
+
+const STAKE_LEVELS = [3, 5, 10];
+const RESULT_LABELS = { pendiente: 'Pendiente', ganada: 'Ganada', perdida: 'Perdida', nula: 'Nula', cashout: 'Cash out' };
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function todayISO() { return new Date().toISOString().slice(0, 10); }
+function round2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
+function fmtEUR(n) {
+  const s = round2(Math.abs(n)).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (n < 0 ? '-' : '') + s + ' €';
+}
+function fmtPct(n) {
+  if (!isFinite(n)) return '—';
+  return (n >= 0 ? '+' : '') + round2(n).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+}
+function computeProfit(bet) {
+  if (bet.resultado === 'ganada') return round2(bet.stakeAmount * (bet.cuota - 1));
+  if (bet.resultado === 'perdida') return -bet.stakeAmount;
+  if (bet.resultado === 'nula') return 0;
+  if (bet.resultado === 'cashout') return round2((bet.cashoutAmount || 0) - bet.stakeAmount);
+  return null;
+}
+function weekStart(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const day = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - day);
+  return d.toISOString().slice(0, 10);
+}
+
+let supa = null;
+function getClient() {
+  if (supa) return supa;
+  if (!window.APP_CONFIG || !window.APP_CONFIG.SUPABASE_URL || window.APP_CONFIG.SUPABASE_URL.includes('TU-PROYECTO')) return null;
+  supa = window.supabase.createClient(window.APP_CONFIG.SUPABASE_URL, window.APP_CONFIG.SUPABASE_ANON_KEY);
+  return supa;
+}
+
+function betFromRow(r) {
+  return { id: r.id, fecha: r.fecha, canal: r.canal, evento: r.evento || '', stakePercent: r.stake_percent, stakeAmount: r.stake_amount, cuota: r.cuota, resultado: r.resultado, cashoutAmount: r.cashout_amount, notas: r.notas || '' };
+}
+function movFromRow(r) { return { id: r.id, fecha: r.fecha, tipo: r.tipo, importe: r.importe }; }
+
+function App() {
+  const client = getClient();
+  const [notConfigured] = useState(!client);
+  const [bets, setBets] = useState([]);
+  const [movimientos, setMovimientos] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [tab, setTab] = useState('resumen');
+  const [showAdd, setShowAdd] = useState(false);
+  const [showCapital, setShowCapital] = useState(false);
+  const [resolveTarget, setResolveTarget] = useState(null);
+  const [filterCanal, setFilterCanal] = useState('todos');
+  const [filterResultado, setFilterResultado] = useState('todos');
+  const [granularity, setGranularity] = useState('day');
+  const [toast, setToast] = useState('');
+
+  useEffect(() => {
+    if (!client) { setLoaded(true); return; }
+    (async () => {
+      const { data: b } = await client.from('bets').select('*');
+      setBets((b || []).map(betFromRow));
+      const { data: m } = await client.from('movimientos').select('*');
+      setMovimientos((m || []).map(movFromRow));
+      setLoaded(true);
+    })();
+  }, []);
+
+  useEffect(() => { if (toast) { const t = setTimeout(() => setToast(''), 3000); return () => clearTimeout(t); } }, [toast]);
+
+  const saldoInicial = useMemo(() => round2(movimientos.reduce((s, m) => s + m.importe, 0)), [movimientos]);
+  const totalDepositado = useMemo(() => round2(movimientos.filter(m => m.importe > 0).reduce((s, m) => s + m.importe, 0)), [movimientos]);
+  const beneficioTotal = useMemo(() => round2(bets.reduce((s, b) => s + (computeProfit(b) || 0), 0)), [bets]);
+  const saldoActual = round2(saldoInicial + beneficioTotal);
+  const stakeApostadoTotal = useMemo(() => round2(bets.filter(b => b.resultado !== 'pendiente').reduce((s, b) => s + b.stakeAmount, 0)), [bets]);
+  const roiGlobal = stakeApostadoTotal > 0 ? (beneficioTotal / stakeApostadoTotal) * 100 : 0;
+  const pendientes = bets.filter(b => b.resultado === 'pendiente');
+  const resueltas = bets.filter(b => b.resultado !== 'pendiente');
+  const winrateGlobal = resueltas.length > 0 ? (resueltas.filter(b => b.resultado === 'ganada').length / resueltas.length) * 100 : 0;
+
+  const canales = useMemo(() => Array.from(new Set(bets.map(b => b.canal).filter(Boolean))).sort(), [bets]);
+
+  const statsPorCanal = useMemo(() => {
+    const map = {};
+    resueltas.forEach(b => {
+      const key = b.canal || 'Sin canal';
+      if (!map[key]) map[key] = { canal: key, apuestas: 0, ganadas: 0, stake: 0, beneficio: 0 };
+      map[key].apuestas += 1;
+      if (b.resultado === 'ganada') map[key].ganadas += 1;
+      map[key].stake += b.stakeAmount;
+      map[key].beneficio += computeProfit(b) || 0;
+    });
+    return Object.values(map).map(c => ({ ...c, stake: round2(c.stake), beneficio: round2(c.beneficio), roi: c.stake > 0 ? (c.beneficio / c.stake) * 100 : 0, winrate: c.apuestas > 0 ? (c.ganadas / c.apuestas) * 100 : 0 })).sort((a, b) => b.beneficio - a.beneficio);
+  }, [resueltas]);
+
+  const chartData = useMemo(() => {
+    const map = {};
+    resueltas.forEach(b => {
+      let key;
+      if (granularity === 'day') key = b.fecha;
+      else if (granularity === 'week') key = weekStart(b.fecha);
+      else key = b.fecha.slice(0, 7);
+      map[key] = (map[key] || 0) + (computeProfit(b) || 0);
+    });
+    return Object.entries(map).map(([k, v]) => ({ key: k, beneficio: round2(v) })).sort((a, b) => a.key.localeCompare(b.key)).slice(-10);
+  }, [resueltas, granularity]);
+
+  const betsFiltradas = useMemo(() => bets.filter(b => filterCanal === 'todos' || b.canal === filterCanal).filter(b => filterResultado === 'todos' || b.resultado === filterResultado).sort((a, b) => b.fecha.localeCompare(a.fecha)), [bets, filterCanal, filterResultado]);
+
+  async function addBet(bet) {
+    const row = { fecha: bet.fecha, canal: bet.canal, evento: bet.evento, stake_percent: bet.stakePercent, stake_amount: bet.stakeAmount, cuota: bet.cuota, resultado: 'pendiente', notas: bet.notas };
+    const { data, error } = await client.from('bets').insert([row]).select();
+    if (error) { setToast('Error al guardar'); return; }
+    setBets(prev => [...prev, betFromRow(data[0])]);
+    setShowAdd(false);
+    setToast('Apuesta añadida');
+  }
+  async function resolveBet(id, resultado, cashoutAmount) {
+    const { error } = await client.from('bets').update({ resultado, cashout_amount: cashoutAmount ?? null }).eq('id', id);
+    if (error) { setToast('Error al actualizar'); return; }
+    setBets(prev => prev.map(b => b.id === id ? { ...b, resultado, cashoutAmount: cashoutAmount ?? null } : b));
+    setResolveTarget(null);
+    setToast('Apuesta actualizada');
+  }
+  async function deleteBet(id) {
+    const { error } = await client.from('bets').delete().eq('id', id);
+    if (error) { setToast('Error al eliminar'); return; }
+    setBets(prev => prev.filter(b => b.id !== id));
+    setToast('Apuesta eliminada');
+  }
+  async function addMovimiento(mov) {
+    const { data, error } = await client.from('movimientos').insert([{ fecha: mov.fecha, tipo: mov.tipo, importe: mov.importe }]).select();
+    if (error) { setToast('Error al guardar'); return; }
+    setMovimientos(prev => [...prev, movFromRow(data[0])]);
+  }
+  async function deleteMovimiento(id) {
+    const { error } = await client.from('movimientos').delete().eq('id', id);
+    if (error) { setToast('Error al eliminar'); return; }
+    setMovimientos(prev => prev.filter(m => m.id !== id));
+  }
+
+  if (notConfigured) {
+    return (
+      <div className="app-root">
+        <div className="content" style={{ paddingTop: 40 }}>
+          <div className="setup-warning">
+            <strong>Falta configurar Supabase.</strong><br/><br/>
+            Abre el archivo <code>config.js</code> y rellena tu URL y tu clave anónima (anon key) de Supabase. Instrucciones completas en SETUP.md.
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!loaded) return <div className="app-root"></div>;
+
+  const maxAbs = Math.max(1, ...chartData.map(d => Math.abs(d.beneficio)));
+
+  return (
+    <div className="app-root">
+      <div className="topbar">
+        <div className="brand"><span className="eyebrow">Marcador</span><span className="title">MIS APUESTAS</span></div>
+        <button className="icon-btn" onClick={() => setShowCapital(true)}>💼</button>
+      </div>
+
+      <div className="content">
+        {tab === 'resumen' && (
+          <React.Fragment>
+            <div className="board">
+              <div className="board-grid">
+                <div className="board-cell"><span className="board-label">Saldo actual</span><span className="board-value neu mono">{fmtEUR(saldoActual)}</span></div>
+                <div className="board-cell"><span className="board-label">Capital metido</span><span className="board-value neu mono">{fmtEUR(totalDepositado)}</span></div>
+                <div className="board-divider"></div>
+                <div className="board-cell"><span className="board-label">Beneficio total</span><span className={"board-value mono " + (beneficioTotal > 0 ? 'pos' : beneficioTotal < 0 ? 'neg' : 'neu')}>{fmtEUR(beneficioTotal)}</span></div>
+                <div className="board-cell"><span className="board-label">ROI</span><span className={"board-value mono " + (roiGlobal > 0 ? 'pos' : roiGlobal < 0 ? 'neg' : 'neu')}>{fmtPct(roiGlobal)}</span></div>
+              </div>
+            </div>
+
+            <div className="row3">
+              <div className="mini-card"><div className="mini-label">Pendientes</div><div className="mini-value mono">{pendientes.length}</div></div>
+              <div className="mini-card"><div className="mini-label">Acierto</div><div className="mini-value mono">{resueltas.length ? round2(winrateGlobal) + '%' : '—'}</div></div>
+              <div className="mini-card"><div className="mini-label">Resueltas</div><div className="mini-value mono">{resueltas.length}</div></div>
+            </div>
+
+            <div className="card">
+              <div className="section-title">
+                <span>Beneficio por periodo</span>
+                <div className="gtabs">
+                  <button className={"gtab " + (granularity === 'day' ? 'active' : '')} onClick={() => setGranularity('day')}>Día</button>
+                  <button className={"gtab " + (granularity === 'week' ? 'active' : '')} onClick={() => setGranularity('week')}>Semana</button>
+                  <button className={"gtab " + (granularity === 'month' ? 'active' : '')} onClick={() => setGranularity('month')}>Mes</button>
+                </div>
+              </div>
+              {chartData.length === 0 ? <div className="empty">Aún no hay apuestas resueltas para graficar</div> : (
+                <div className="barchart">
+                  {chartData.map((d, i) => (
+                    <div className="barcol" key={i}>
+                      <div className="bar" style={{ height: (Math.abs(d.beneficio) / maxAbs * 130) + 'px', background: d.beneficio >= 0 ? '#4FAE72' : '#C15C52' }} title={fmtEUR(d.beneficio)}></div>
+                      <span className="barlabel">{d.key.slice(5)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="card">
+              <div className="section-title"><span>Rentabilidad por canal</span></div>
+              {statsPorCanal.length === 0 ? <div className="empty">Añade y resuelve apuestas para ver qué canal rinde más</div> : (
+                <table className="rank">
+                  <thead><tr><th>Canal</th><th>Ap.</th><th>Acierto</th><th>Stake</th><th>Beneficio</th><th>ROI</th></tr></thead>
+                  <tbody>
+                    {statsPorCanal.map(c => (
+                      <tr key={c.canal}>
+                        <td className="canal-name">{c.canal}</td>
+                        <td className="mono">{c.apuestas}</td>
+                        <td className="mono">{round2(c.winrate)}%</td>
+                        <td className="mono">{fmtEUR(c.stake)}</td>
+                        <td className={"mono " + (c.beneficio > 0 ? 'pos' : c.beneficio < 0 ? 'neg' : 'neu')}>{fmtEUR(c.beneficio)}</td>
+                        <td className={"mono " + (c.roi > 0 ? 'pos' : c.roi < 0 ? 'neg' : 'neu')}>{fmtPct(c.roi)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </React.Fragment>
+        )}
+
+        {tab === 'apuestas' && (
+          <React.Fragment>
+            <div className="filters">
+              <select className="sel" value={filterCanal} onChange={e => setFilterCanal(e.target.value)}>
+                <option value="todos">Todos los canales</option>
+                {canales.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+              <select className="sel" value={filterResultado} onChange={e => setFilterResultado(e.target.value)}>
+                <option value="todos">Todos los resultados</option>
+                {Object.entries(RESULT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </div>
+            {betsFiltradas.length === 0 ? <div className="empty"><div className="big">🎟️</div>Ninguna apuesta coincide con el filtro</div> : (
+              betsFiltradas.map(b => {
+                const profit = computeProfit(b);
+                return (
+                  <div className="ticket" key={b.id}>
+                    <div className={"ticket-stripe stripe-" + b.resultado}></div>
+                    <div className="ticket-body">
+                      <div className="ticket-top"><span className="ticket-canal">{b.canal}</span><span className="ticket-date">{b.fecha}</span></div>
+                      {b.evento && <div className="ticket-evento">{b.evento}</div>}
+                      <div className="ticket-meta"><span>Cuota <span className="mono">{Number(b.cuota).toFixed(2)}</span></span><span>Stake <span className="mono">{fmtEUR(b.stakeAmount)}</span> ({b.stakePercent}%)</span></div>
+                      <div className="ticket-bottom">
+                        <span className={"badge badge-" + b.resultado}>{RESULT_LABELS[b.resultado]}</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          {profit !== null && <span className={"mono " + (profit > 0 ? 'pos' : profit < 0 ? 'neg' : 'neu')} style={{ fontWeight: 700, fontSize: 13 }}>{fmtEUR(profit)}</span>}
+                          <div className="ticket-actions">
+                            {b.resultado === 'pendiente' && <button className="tbtn" onClick={() => setResolveTarget(b)}>✓</button>}
+                            <button className="tbtn danger" onClick={() => deleteBet(b.id)}>🗑</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </React.Fragment>
+        )}
+      </div>
+
+      <button className="fab" onClick={() => setShowAdd(true)}>＋</button>
+      <div className="bottomnav">
+        <button className={"navbtn " + (tab === 'resumen' ? 'active' : '')} onClick={() => setTab('resumen')}>📈 Resumen</button>
+        <button className={"navbtn " + (tab === 'apuestas' ? 'active' : '')} onClick={() => setTab('apuestas')}>🎫 Apuestas</button>
+      </div>
+
+      {showAdd && <AddBetModal saldoActual={saldoActual} canales={canales} onClose={() => setShowAdd(false)} onSave={addBet} />}
+      {resolveTarget && <ResolveModal bet={resolveTarget} onClose={() => setResolveTarget(null)} onResolve={resolveBet} />}
+      {showCapital && <CapitalModal movimientos={movimientos} saldoInicial={saldoInicial} totalDepositado={totalDepositado} onClose={() => setShowCapital(false)} onAdd={addMovimiento} onDelete={deleteMovimiento} />}
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}
+
+function AddBetModal({ saldoActual, canales, onClose, onSave }) {
+  const [fecha, setFecha] = useState(todayISO());
+  const [canal, setCanal] = useState('');
+  const [evento, setEvento] = useState('');
+  const [stakePercent, setStakePercent] = useState(3);
+  const [customPercent, setCustomPercent] = useState('');
+  const [usingCustom, setUsingCustom] = useState(false);
+  const [cuota, setCuota] = useState('');
+  const [stakeAmount, setStakeAmount] = useState(round2(saldoActual * 0.03));
+  const [notas, setNotas] = useState('');
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    const pct = usingCustom ? parseFloat(customPercent || '0') : stakePercent;
+    if (!isNaN(pct)) setStakeAmount(round2((saldoActual * pct) / 100));
+  }, [stakePercent, customPercent, usingCustom, saldoActual]);
+
+  function handleSave() {
+    if (!canal.trim()) { setErr('Indica el canal o tipster'); return; }
+    const cuotaNum = parseFloat(cuota);
+    if (!cuotaNum || cuotaNum <= 1) { setErr('Cuota inválida'); return; }
+    if (!stakeAmount || stakeAmount <= 0) { setErr('El stake debe ser mayor que 0'); return; }
+    const pct = usingCustom ? parseFloat(customPercent || '0') : stakePercent;
+    onSave({ fecha, canal: canal.trim(), evento: evento.trim(), stakePercent: round2(pct), stakeAmount: round2(stakeAmount), cuota: cuotaNum, notas: notas.trim() });
+  }
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()}>
+        <div className="modal-header"><span className="modal-title">Nueva apuesta</span><button className="icon-btn" onClick={onClose}>✕</button></div>
+        <div className="field"><label>Fecha</label><input type="date" value={fecha} onChange={e => setFecha(e.target.value)} /></div>
+        <div className="field"><label>Canal / Tipster</label><input list="canales-list" value={canal} onChange={e => setCanal(e.target.value)} placeholder="Ej. Canal Telegram X" /><datalist id="canales-list">{canales.map(c => <option key={c} value={c} />)}</datalist></div>
+        <div className="field"><label>Evento (opcional)</label><input value={evento} onChange={e => setEvento(e.target.value)} placeholder="Ej. Real Madrid - Barça, over 2.5" /></div>
+        <div className="field">
+          <label>Nivel de stake (% del saldo)</label>
+          <div className="stakepills">
+            {STAKE_LEVELS.map(p => <button key={p} type="button" className={"pill " + (!usingCustom && stakePercent === p ? 'active' : '')} onClick={() => { setUsingCustom(false); setStakePercent(p); }}>{p}%</button>)}
+            <button type="button" className={"pill " + (usingCustom ? 'active' : '')} onClick={() => setUsingCustom(true)}>Otro</button>
+          </div>
+          {usingCustom && <input className="mono" style={{ marginTop: 8 }} type="number" step="0.5" placeholder="% personalizado" value={customPercent} onChange={e => setCustomPercent(e.target.value)} />}
+        </div>
+        <div className="field"><label>Importe del stake (€) — calculado sobre {fmtEUR(saldoActual)}, editable</label><input className="mono" type="number" step="0.01" value={stakeAmount} onChange={e => setStakeAmount(parseFloat(e.target.value))} /></div>
+        <div className="field"><label>Cuota</label><input className="mono" type="number" step="0.01" value={cuota} onChange={e => setCuota(e.target.value)} placeholder="1.85" /></div>
+        <div className="field"><label>Notas (opcional)</label><textarea rows="2" value={notas} onChange={e => setNotas(e.target.value)}></textarea></div>
+        {err && <div style={{ color: '#C15C52', fontSize: 12.5, marginBottom: 8 }}>{err}</div>}
+        <button className="primary-btn" onClick={handleSave}>Guardar apuesta pendiente</button>
+      </div>
+    </div>
+  );
+}
+
+function ResolveModal({ bet, onClose, onResolve }) {
+  const [mode, setMode] = useState(null);
+  const [cashout, setCashout] = useState('');
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()}>
+        <div className="modal-header"><span className="modal-title">Resolver apuesta</span><button className="icon-btn" onClick={onClose}>✕</button></div>
+        <div style={{ fontSize: 13, color: '#93A398', marginBottom: 4 }}>{bet.canal} · {bet.fecha}</div>
+        {bet.evento && <div style={{ fontSize: 13.5, marginBottom: 10 }}>{bet.evento}</div>}
+        <div style={{ display: 'flex', gap: 14, fontSize: 12.5, color: '#93A398', marginBottom: 14 }}>
+          <span>Cuota <span className="mono" style={{ color: '#ECE7D6' }}>{Number(bet.cuota).toFixed(2)}</span></span>
+          <span>Stake <span className="mono" style={{ color: '#ECE7D6' }}>{fmtEUR(bet.stakeAmount)}</span></span>
+        </div>
+        {mode !== 'cashout' && (
+          <div className="resolve-grid">
+            <button className="resolve-btn win" onClick={() => onResolve(bet.id, 'ganada')}>Ganada</button>
+            <button className="resolve-btn loss" onClick={() => onResolve(bet.id, 'perdida')}>Perdida</button>
+            <button className="resolve-btn void" onClick={() => onResolve(bet.id, 'nula')}>Nula</button>
+            <button className="resolve-btn cashout" onClick={() => setMode('cashout')}>Cash out</button>
+          </div>
+        )}
+        {mode === 'cashout' && (
+          <div>
+            <div className="field"><label>Importe total recibido en el cash out (€)</label><input className="mono" type="number" step="0.01" value={cashout} onChange={e => setCashout(e.target.value)} autoFocus /></div>
+            <button className="primary-btn" onClick={() => onResolve(bet.id, 'cashout', parseFloat(cashout || '0'))}>Confirmar cash out</button>
+            <button className="ghost-btn" onClick={() => setMode(null)}>Volver</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CapitalModal({ movimientos, saldoInicial, totalDepositado, onClose, onAdd, onDelete }) {
+  const [importe, setImporte] = useState('');
+  const [tipo, setTipo] = useState('deposito');
+  function handleAdd() {
+    const n = parseFloat(importe);
+    if (!n || n <= 0) return;
+    onAdd({ fecha: todayISO(), tipo, importe: tipo === 'deposito' ? round2(n) : -round2(n) });
+    setImporte('');
+  }
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()}>
+        <div className="modal-header"><span className="modal-title">Capital en bet365</span><button className="icon-btn" onClick={onClose}>✕</button></div>
+        <div className="row3" style={{ marginBottom: 16 }}>
+          <div className="mini-card"><div className="mini-label">Depositado</div><div className="mini-value mono">{fmtEUR(totalDepositado)}</div></div>
+          <div className="mini-card"><div className="mini-label">Neto movido</div><div className="mini-value mono">{fmtEUR(saldoInicial)}</div></div>
+          <div className="mini-card"><div className="mini-label">Movimientos</div><div className="mini-value mono">{movimientos.length}</div></div>
+        </div>
+        <div className="field"><label>Tipo</label><div className="stakepills"><button type="button" className={"pill " + (tipo === 'deposito' ? 'active' : '')} onClick={() => setTipo('deposito')}>Ingreso</button><button type="button" className={"pill " + (tipo === 'retiro' ? 'active' : '')} onClick={() => setTipo('retiro')}>Retiro</button></div></div>
+        <div className="field"><label>Importe (€)</label><input className="mono" type="number" step="0.01" value={importe} onChange={e => setImporte(e.target.value)} /></div>
+        <button className="primary-btn" onClick={handleAdd}>Añadir movimiento</button>
+        <div style={{ marginTop: 18 }}>
+          <div className="section-title"><span>Historial</span></div>
+          {movimientos.length === 0 ? <div className="empty">Aún no has registrado ingresos ni retiros</div> : (
+            [...movimientos].reverse().map(m => (
+              <div className="movrow" key={m.id}>
+                <span>{m.fecha} · {m.importe > 0 ? 'Ingreso' : 'Retiro'}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span className={"mono " + (m.importe > 0 ? 'pos' : 'neg')}>{fmtEUR(m.importe)}</span>
+                  <button className="tbtn danger" onClick={() => onDelete(m.id)}>🗑</button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
+</script>
+</body>
+</html>
