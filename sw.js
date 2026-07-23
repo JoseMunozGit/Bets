@@ -1,4 +1,4 @@
-const CACHE = 'apuestas-v1';
+const CACHE = 'apuestas-v2';
 const ASSETS = ['./', './index.html', './config.js', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -15,6 +15,10 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  // Nunca cachear peticiones fuera de este dominio (Supabase, fuentes, etc.)
+  // — solo cacheamos los archivos propios de la app para que cargue rápido.
+  if (url.origin !== self.location.origin) return;
   e.respondWith(
     caches.match(e.request).then((cached) => cached || fetch(e.request).then((res) => {
       const copy = res.clone();
